@@ -1,0 +1,39 @@
+{
+  "name": "cebirci-kalem",
+  "version": "6.17.0",
+  "description": "Cebirci Kalem Akıllı Tahta Uygulaması",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win"
+  },
+  "author": "Gökhan AKÇAYIR",
+  "license": "ISC",
+  "build": {
+    "appId": "com.cebirci.kalem",
+    "productName": "Cebirci Kalem",
+    "files": [
+      "kalem.html",
+      "main.js",
+      "cebirci-kalem.png",
+      "*.js", 
+      "*.css"
+    ],
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "cebirci-kalem.png",
+      "category": "Education"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "cebirci-kalem.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

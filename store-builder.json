@@ -1,0 +1,44 @@
+{
+  "appId": "com.cebirci.kalemapk",
+  "productName": "Cebirci Kalem",
+  "asar": true,
+  "files": [
+    "kalem.html",
+    "main.js",
+    "preload.js",
+    "cebirci-kalem.png",
+    "telegram.png",
+    "pdf.min.js",
+    "pdf.worker.min.js",
+    "jspdf.umd.min.js"
+  ],
+  "extraResources": [
+    {
+      "from": "resources_extra",
+      "to": "resources_extra"
+    }
+  ],
+  "directories": {
+    "output": "dist",
+    "buildResources": "build"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "appx",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "build/icon.png"
+  },
+  "appx": {
+    "identityName": "cebirci.com.tr.CebirciKalem",
+    "publisher": "CN=CC3CBAE2-C41C-44F8-B191-F973F8B36846",
+    "publisherDisplayName": "cebirci.com.tr",
+    "applicationId": "CebirciKalem",
+    "displayName": "Cebirci Kalem",
+    "backgroundColor": "#1e293b",
+    "languages": ["tr-TR", "en-US"],
+    "setBuildNumber": false
+  }
+}

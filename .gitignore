@@ -1,0 +1,17 @@
+Cebirci_Derleme_Ofisi/
+Cebirci_Mobil_Fabrikasi/
+.paketleme-araclari/
+node_modules/
+dist/
+resources_extra/
+build/icon.png
+*.AppImage
+*.exe
+*.zip
+*.apk
+*.appx
+*.msix
+*.jks
+*.keystore
+*.pass
+local.properties

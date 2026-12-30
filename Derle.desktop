@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Cebirci Kalem Derle
+Comment=Cebirci Kalem masaüstü ve Android paketlerini derler
+Exec=konsole --hold -e /usr/bin/bash "/home/cebirci68/Masaüstü/APK_YAP/projeler/cebirci-kalem/derle.sh"
+Path=/home/cebirci68/Masaüstü/APK_YAP/projeler/cebirci-kalem
+Icon=/home/cebirci68/Masaüstü/APK_YAP/projeler/cebirci-kalem/cebirci-kalem.png
+Terminal=false
+StartupNotify=true
+Categories=Development;
