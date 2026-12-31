@@ -37,7 +37,7 @@
     "publisherDisplayName": "cebirci.com.tr",
     "applicationId": "CebirciKalem",
     "displayName": "Cebirci Kalem",
-    "backgroundColor": "#1e293b",
+    "backgroundColor": "transparent",
     "languages": ["tr-TR", "en-US"],
     "setBuildNumber": false
   }

@@ -705,19 +705,19 @@ ANDROID_BUILD_SUCCESS=0
 if [ "$HAS_JAVA" -eq 1 ] && [ -n "$ANDROID_HOME" ]; then
     echo -e "${GREEN}--- ANDROID APK HAZIRLANIYOR (SIFIRDAN) ---${NC}"
 
-    # Cordova Android 13 için gerekli SDK bileşenlerini seçilen SDK'ya kur.
-    if { [ ! -d "$ANDROID_HOME/platforms/android-34" ] \
-        || [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; } \
+    # Cordova Android 15 (API 36) için gerekli SDK bileşenlerini seçilen SDK'ya kur.
+    if { [ ! -d "$ANDROID_HOME/platforms/android-36" ] \
+        || [ ! -d "$ANDROID_HOME/build-tools/36.0.0" ]; } \
         && [ -x "$SDKMANAGER" ]; then
-        echo "Android SDK 34 ve Build Tools 34.0.0 eksik; yerel SDK'ya kuruluyor..."
+        echo "Android SDK 36 ve Build Tools 36.0.0 eksik; yerel SDK'ya kuruluyor..."
         if ! yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
-            "platforms;android-34" "build-tools;34.0.0"; then
+            "platforms;android-36" "build-tools;36.0.0"; then
             echo -e "${YELLOW}UYARI: Android SDK bileşenleri kurulamadı.${NC}"
         fi
     fi
 
-    # Cordova Android 13 için SDK 34 ve Build Tools 34.0.0 gerekir.
-    if [ -d "$ANDROID_HOME/platforms/android-34" ] && [ -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+    # Cordova Android 15 (Google Play API 36) için SDK 36 ve Build Tools 36.0.0 gerekir.
+    if [ -d "$ANDROID_HOME/platforms/android-36" ] && [ -d "$ANDROID_HOME/build-tools/36.0.0" ]; then
         # Global npm bin dizinini PATH'e ekle (ör. ~/.npm-global/bin)
         NPM_GLOBAL_PREFIX="$(npm prefix -g 2>/dev/null || true)"
         if [ -n "$NPM_GLOBAL_PREFIX" ] && [ -d "$NPM_GLOBAL_PREFIX/bin" ] && [[ ":$PATH:" != *":$NPM_GLOBAL_PREFIX/bin:"* ]]; then
@@ -753,19 +753,21 @@ if [ "$HAS_JAVA" -eq 1 ] && [ -n "$ANDROID_HOME" ]; then
                 cordova plugin add "$plugin"
             fi
         done
-        if [ -d platforms/android ] && node -e "require.resolve('cordova-android')" >/dev/null 2>&1; then
-            echo "   Android platformu zaten kurulu; yeniden güncellenmiyor."
+        CDV_MAJOR="$(node -e "try{const v=require('./node_modules/cordova-android/package.json').version;console.log(parseInt(v.split('.')[0],10)||0)}catch(e){console.log(0)}")"
+        if [ -d platforms/android ] && [ "$CDV_MAJOR" -ge 15 ] && node -e "require.resolve('cordova-android')" >/dev/null 2>&1; then
+            echo "   Android platformu (cordova-android $CDV_MAJOR) zaten kurulu."
         else
             if [ -d platforms/android ]; then
-                echo "   Android platformu eksik bağımlılık içeriyor; yeniden oluşturuluyor."
+                echo "   Android platformu eski sürüm ($CDV_MAJOR) veya eksik; cordova-android@15.1.0 ile yeniden oluşturuluyor."
                 rm -rf -- platforms/android
+                npm uninstall cordova-android >/dev/null 2>&1 || true
             fi
-            cordova platform add android@13.0.0
+            cordova platform add android@15.1.0
         fi
 
         # Dosyaları kopyala
         rm -rf www/*
-        rsync -a --exclude "$BUILD_DIR" --exclude "$APK_DIR" --exclude "$FINAL_DIR" --exclude "full_paketle.sh" --exclude ".git" --exclude "node_modules" ../. www/
+        rsync -a --exclude "$BUILD_DIR" --exclude "$APK_DIR" --exclude "$FINAL_DIR" --exclude "full_paketle.sh" --exclude ".git" --exclude ".github" --exclude "build" --exclude "store-builder.json" --exclude "PRIVACY.md" --exclude "LICENSE" --exclude "THIRD_PARTY_LICENSES.md" --exclude "README.md" --exclude ".gitignore" --exclude "node_modules" ../. www/
         mv "www/$MAIN_HTML" "www/index.html"
         cp "../$ICON_FILE" "www/icon.png"
         node "../$BUILD_DIR/scripts/obfuscate_bundle.js" "www/index.html"
@@ -783,8 +785,30 @@ if [ "$HAS_JAVA" -eq 1 ] && [ -n "$ANDROID_HOME" ]; then
         # Dosya erişimi Cordova dosya eklentisi ve sistem izin modeliyle yönetilir.
 
         printf 'sdk.dir=%s\n' "$ANDROID_HOME" > platforms/android/local.properties
-        printf '\ncdvCompileSdkVersion=34\ncdvTargetSdkVersion=34\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' \
-            >> platforms/android/gradle.properties
+        python3 - <<'PY'
+from pathlib import Path
+p = Path("platforms/android/gradle.properties")
+lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+settings = {
+    "cdvCompileSdkVersion": "36",
+    "cdvTargetSdkVersion": "36",
+    "android.useAndroidX": "true",
+    "android.enableJetifier": "true",
+}
+out = []
+seen = set()
+for line in lines:
+    key = line.split("=", 1)[0].strip()
+    if key in settings:
+        out.append(f"{key}={settings[key]}")
+        seen.add(key)
+    else:
+        out.append(line)
+for k, v in settings.items():
+    if k not in seen:
+        out.append(f"{k}={v}")
+p.write_text("\n".join(out) + "\n", encoding="utf-8")
+PY
 
         apk_yap_prepare_release_keystore "cebirci-kalem" "cebirci-kalem" "CN=Cebirci Kalem,O=Cebirci,C=TR"
 
@@ -1123,6 +1147,22 @@ public final class CebirciFileBridge {
             try { session.file.delete(); } catch (Throwable ignored) {}
         }
     }
+
+    @JavascriptInterface
+    public boolean isPlayStoreInstall() {
+        try {
+            String pkg = context.getPackageName();
+            String installer;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                installer = context.getPackageManager().getInstallSourceInfo(pkg).getInstallingPackageName();
+            } else {
+                installer = context.getPackageManager().getInstallerPackageName(pkg);
+            }
+            return "com.android.vending".equals(installer);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 }
 JAVA
 
@@ -1152,7 +1192,7 @@ if p.exists():
         p.write_text(txt, encoding="utf-8")
 PY
 
-        echo "-> Release APK Derleniyor..."
+        echo "-> Release APK ve AAB Derleniyor..."
         export _JAVA_OPTIONS="-Xmx3072M"
         if cordova build android --release -- \
             --keystore="$KEYSTORE_PATH" \
@@ -1162,12 +1202,22 @@ PY
             --packageType=apk; then
             ANDROID_BUILD_SUCCESS=1
             echo -e "${GREEN}Android Release APK derlemesi tamamlandı.${NC}"
+            if cordova build android --release -- \
+                --keystore="$KEYSTORE_PATH" \
+                --storePassword="$STORE_PASSWORD" \
+                --alias="$KEY_ALIAS" \
+                --password="$KEY_PASSWORD" \
+                --packageType=bundle; then
+                echo -e "${GREEN}Android Release AAB (Google Play) derlemesi tamamlandı.${NC}"
+            else
+                echo -e "${YELLOW}UYARI: Android AAB derlemesi başarısız oldu.${NC}"
+            fi
         else
             echo -e "${YELLOW}UYARI: Android derlemesi başarısız oldu; masaüstü çıktıları korunuyor.${NC}"
         fi
         cd ..
     else
-        echo -e "${YELLOW}Android SDK 34 ve Build Tools 34.0.0 bulunamadı. APK adımı atlandı.${NC}"
+        echo -e "${YELLOW}Android SDK 36 ve Build Tools 36.0.0 bulunamadı. APK adımı atlandı.${NC}"
     fi
 else
     if [ "$HAS_JAVA" -eq 0 ]; then
@@ -1207,6 +1257,20 @@ if [ "$ANDROID_BUILD_SUCCESS" -eq 1 ] \
     if [ -f "$APK_SOURCE" ]; then
         cp "$APK_SOURCE" "$FINAL_DIR/Cebirci_Kalem.apk"
         echo -e "🤖 ANDROID: $FINAL_DIR/Cebirci_Kalem.apk"
+    fi
+fi
+
+# --- GOOGLE PLAY AAB İSİMLENDİRME VE TAŞIMA ---
+if [ "$ANDROID_BUILD_SUCCESS" -eq 1 ] \
+    && [ -d "$APK_DIR/platforms/android/app/build/outputs/bundle/release" ]; then
+    AAB_SOURCE="$APK_DIR/platforms/android/app/build/outputs/bundle/release/app-release.aab"
+    if [ ! -f "$AAB_SOURCE" ]; then
+        AAB_SOURCE=$(find "$APK_DIR/platforms/android/app/build/outputs/bundle/release" -name '*.aab' -print -quit)
+    fi
+    if [ -f "$AAB_SOURCE" ]; then
+        mkdir -p "$RELEASES_DIR/GooglePlay"
+        cp "$AAB_SOURCE" "$RELEASES_DIR/GooglePlay/Cebirci_Kalem.aab"
+        echo -e "▶️  PLAY AAB: $RELEASES_DIR/GooglePlay/Cebirci_Kalem.aab"
     fi
 fi
 

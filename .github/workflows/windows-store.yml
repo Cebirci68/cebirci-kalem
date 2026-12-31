@@ -41,7 +41,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path 'build', 'resources_extra' | Out-Null
-          Copy-Item -Force 'cebirci-kalem.png' 'build\icon.png'
+          Copy-Item -Force 'build\appx\Square150x150Logo.scale-400.png' 'build\icon.png'
           Copy-Item -Force 'cebirci-kalem.png' 'resources_extra\cebirci-kalem.png'
 
       - name: Install Electron and electron-builder

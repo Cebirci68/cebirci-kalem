@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <!-- SÜRÜM NUMARASINI SADECE BURADAN DEĞİŞTİR -->
-    <script>window.CEBIRCI_VERSION = "6.17";</script>
+    <script>window.CEBIRCI_VERSION = "6.17.1";</script>
     <title>Cebirci Kalem</title>
     <script>
         document.title = "Cebirci Kalem v" + window.CEBIRCI_VERSION;
@@ -6211,6 +6211,13 @@ window.downloadAsPDF = async () => {
 			if (isWindowsStore) {
 				if (isManual) {
 					alert("Microsoft Store sürümü kullanıyorsunuz.\nGüncellemeler Microsoft Store üzerinden otomatik olarak yönetilir.\nMevcut Sürüm: " + MEVCUT_SURUM);
+				}
+				return;
+			}
+			const isPlayStore = Boolean(window.CebirciFileBridge && typeof window.CebirciFileBridge.isPlayStoreInstall === 'function' && window.CebirciFileBridge.isPlayStoreInstall());
+			if (isPlayStore) {
+				if (isManual) {
+					alert("Google Play sürümü kullanıyorsunuz.\nGüncellemeler Google Play Store üzerinden otomatik olarak yönetilir.\nMevcut Sürüm: " + MEVCUT_SURUM);
 				}
 				return;
 			}
